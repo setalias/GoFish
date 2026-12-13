@@ -89,6 +89,9 @@ local function KeyButton(row)
 		end
 	end)
 	b.Refresh = Paint
+	b.Value = function() -- what "Reset page" compares
+		return ns.db.key
+	end
 	Paint()
 	return b
 end

@@ -279,6 +279,25 @@ test("the settings window builds every page", function()
 	eq(#Mock.chat, 0, "no chat")
 end)
 
+test("Reset page puts the key and lure back, and the key moves back to Space", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	local ns = Start(state)
+	ns.db.key = "F"
+	ns.db.lure = "none"
+	ns.Fishing.Rebind()
+	local win = ns.Settings.Window()
+	win:Open("fishing")
+	local page = win.pages.fishing
+	local undo = page:ResetToDefaults()
+	eq(ns.db.key, "SPACE")
+	eq(ns.db.lure, "best")
+	eq(#undo, 2)
+	win.onReset("fishing")
+	eq(Mock.Bound("SPACE"), "click")
+	eq(Mock.Bound("F"), nil)
+end)
+
 test("slash commands", function()
 	local state = Mock.DefaultState()
 	state.enchant = true
