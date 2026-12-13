@@ -1,0 +1,17 @@
+package-as: GoFish
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - README.md
+  - CONTRIBUTING.md
+  - tests
+  - tools
+  - Libs/ForeverKit/SOURCE
+  - .github
+  - .luacheckrc
+  - .editorconfig
+  - .gitattributes
+  - .gitignore

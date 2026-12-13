@@ -1,0 +1,34 @@
+## Interface: 16001
+## Title: GoFish
+## Notes: One key fishing: cast, reel in, lure up, and your weapons back when attacked. /gf
+## Notes-deDE: Angeln mit einer Taste: auswerfen, einholen, Köder dran, und deine Waffen zurück, wenn du angegriffen wirst. /gf
+## Notes-frFR: La pêche en une touche : lancer, ferrer, leurre posé, et vos armes reviennent si on vous attaque. /gf
+## Notes-esES: Pesca con una tecla: lanzar, recoger, cebo puesto y tus armas de vuelta si te atacan. /gf
+## Notes-esMX: Pesca con una tecla: lanzar, recoger, cebo puesto y tus armas de vuelta si te atacan. /gf
+## Author: rooster808
+## Version: @project-version@
+## Category: Professions
+## Category-deDE: Berufe
+## Category-frFR: Métiers
+## Category-esES: Profesiones
+## Category-esMX: Profesiones
+## X-Localizations: enUS, deDE, frFR, esES, esMX
+## IconTexture: Interface\AddOns\GoFish\Libs\ForeverKit\media\badge_GF
+## SavedVariables: GoFishDB
+## SavedVariablesPerCharacter: GoFishCharDB
+
+Libs\LibStub\LibStub.lua
+Libs\ForeverKit\Kit.lua
+Libs\ForeverKit\Items.lua
+Libs\ForeverKit\Settings.lua
+Libs\ForeverKit\Panel.lua
+Libs\ForeverKit\TextWindow.lua
+Libs\ForeverKit\Minimap.lua
+Core.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Gear.lua
+Lures.lua
+Fishing.lua
+Settings.lua

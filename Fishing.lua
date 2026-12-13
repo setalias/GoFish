@@ -1,0 +1,301 @@
+-- The one key. While GoFish is on and the player stands still with a fishing pole in hand, the key
+-- (Space by default) is taken over; any other time it does what it always does, so Space still
+-- jumps on the move.
+--   * bobber out:  reel in (the game's "interact with target", which soft-targets the bobber)
+--   * no lure on and one wanted: put the lure on (next press casts)
+--   * else:        cast Fishing, getting off the mount (and out of Ghost Wolf or a druid form)
+--                  first. If the game will not cast on the same press, the next press does.
+-- The key is never switched while it is held down, and never in a fight (the game forbids it):
+-- when a fight starts the key goes back to normal at once.
+--
+-- While fishing (from the first cast until 20 seconds after the last), a few game settings are
+-- changed and put back after: soft-targeting reaches the bobber, auto loot (option), and the
+-- splash is louder (option). What they were is saved, so a /reload or crash puts them back too.
+
+local _, ns = ...
+
+local Fishing = {}
+ns.Fishing = Fishing
+
+local BUTTON = "GoFishButton"
+local FISHING_SPELL = 7620 -- Fishing (any rank casts the best one)
+local POLL = 0.1 -- seconds between checks of what the key should do
+local LINGER = 20 -- seconds after the last cast that the fishing settings stay
+
+local button -- the secure button the key clicks
+local current -- what the key does now: nil (normal), "cast", "lure", "reel"
+local currentKey -- the key that was taken over
+local currentMacro -- the macro the button holds
+
+-- ----------------------------------------------------------------- the decision
+
+-- What the key should do, from a description of the moment (a plain table, so it can be tested):
+-- enabled, key, combat, dead, taxi, channeling (fishing), pole, moving, swimming, lure (item ID
+-- or nil). Returns nil (the key works as normal), "reel", "lure" or "cast".
+function Fishing.Decide(s)
+	if not s.enabled or not s.key or s.combat or s.dead or s.taxi then
+		return nil
+	elseif s.channeling then
+		return "reel"
+	elseif not s.pole or s.moving or s.swimming then
+		return nil
+	elseif s.lure then
+		return "lure"
+	end
+	return "cast"
+end
+
+-- The Fishing spell's name in the client's language.
+local function FishingName()
+	return ns.String(C_Spell.GetSpellName(FISHING_SPELL)) or ns.String(_G.PROFESSIONS_FISHING) or "Fishing"
+end
+
+-- True while the player channels Fishing (the bobber is out).
+local function Channeling()
+	local name = ns.String(UnitChannelInfo("player"))
+	return name ~= nil and name == FishingName()
+end
+
+-- True while the player moves or falls (a jump included).
+local function Moving()
+	local speed = ns.Number(GetUnitSpeed("player")) or 0
+	return speed > 0 or IsFalling() == true
+end
+
+-- The moment, for Fishing.Decide.
+function Fishing.Moment()
+	local db = ns.db
+	local s = {
+		enabled = db.enabled,
+		key = db.key ~= "" and db.key or nil,
+		combat = ns.InCombat(),
+		dead = UnitIsDeadOrGhost("player") == true,
+		taxi = UnitOnTaxi("player") == true,
+		channeling = Channeling(),
+		pole = ns.Gear.HasPole(),
+		moving = Moving(),
+		swimming = IsSwimming() == true,
+	}
+	if s.pole and not s.channeling and not s.combat then
+		s.lure = ns.Lures.Needed()
+	end
+	return s
+end
+
+-- ----------------------------------------------------------------- the macros
+
+-- Gets out of what stops a cast: the mount, and for shamans and druids their travel shapes.
+local function Unmount()
+	local lines = { "/dismount [mounted]" }
+	local _, class = UnitClass("player")
+	if class == "SHAMAN" or class == "DRUID" then
+		lines[#lines + 1] = "/cancelform [form]"
+	end
+	return table.concat(lines, "\n")
+end
+
+-- The button's macro for an action.
+local function Macro(action, lure)
+	if action == "lure" then
+		return Unmount() .. "\n/use item:" .. lure .. "\n/use " .. 16
+	end
+	return Unmount() .. "\n/cast " .. FishingName()
+end
+
+-- ----------------------------------------------------------------- the key
+
+-- Gives the key back (to jump, or whatever the player has on it).
+local function Release()
+	if current and not InCombatLockdown() then
+		ClearOverrideBindings(button)
+		current, currentKey = nil, nil
+	end
+end
+
+-- Takes the key over for an action. Never while the key is held down (the game would see the
+-- release on the other binding: a stuck jump or a lost cast). Returns false when it waited.
+local function Bind(action, key, lure)
+	if IsKeyDown(key) then
+		return false
+	end
+	if action ~= "reel" then
+		local macro = Macro(action, lure)
+		if macro ~= currentMacro then
+			button:SetAttribute("macrotext", macro)
+			currentMacro = macro
+		end
+	end
+	if action == current and key == currentKey then
+		return true
+	end
+	ClearOverrideBindings(button)
+	if action == "reel" then
+		SetOverrideBinding(button, true, key, "INTERACTTARGET")
+	else
+		SetOverrideBindingClick(button, true, key, BUTTON, "LeftButton")
+	end
+	current, currentKey = action, key
+	return true
+end
+
+-- Sets the key for this moment. Nothing changes in a fight.
+function Fishing.Update()
+	if not button or InCombatLockdown() then
+		return
+	end
+	local s = Fishing.Moment()
+	local action = Fishing.Decide(s)
+	if not action then
+		if current and currentKey and IsKeyDown(currentKey) then
+			return -- after the key comes up
+		end
+		Release()
+		return
+	end
+	Bind(action, s.key, s.lure)
+end
+
+-- Lets go of the key and takes it again per the settings (the key or the power button changed).
+-- Returns false in a fight, when the game allows no change.
+function Fishing.Rebind()
+	if not button or InCombatLockdown() then
+		return false
+	end
+	ClearOverrideBindings(button)
+	current, currentKey, currentMacro = nil, nil, nil
+	if not ns.db.enabled then
+		Fishing.StopSession()
+	end
+	Fishing.Update()
+	return true
+end
+
+-- What the key does now (for the minimap tooltip): nil, "cast", "lure" or "reel".
+function Fishing.Current()
+	return current
+end
+
+-- ----------------------------------------------------------------- while fishing
+
+-- The game settings changed while fishing, and what they are set to.
+local function Wanted()
+	local want = {
+		SoftTargetInteract = "3", -- soft-target things to interact with, the bobber included
+		SoftTargetInteractArc = "2", -- all around, not only in front
+		SoftTargetInteractRange = "30", -- as far as a cast lands
+	}
+	if ns.db.autoLoot then
+		want.autoLootDefault = "1"
+	end
+	if ns.db.loudSplash then
+		want.Sound_SFXVolume = "1"
+		want.Sound_MusicVolume = "0"
+		want.Sound_AmbienceVolume = "0.1"
+	end
+	return want
+end
+
+-- Sets a game setting; false when the game refused.
+local function Set(name, value)
+	return (pcall(C_CVar.SetCVar, name, value))
+end
+
+-- Puts back every setting changed for fishing.
+function Fishing.Restore()
+	local saved = ns.db.restore
+	if type(saved) ~= "table" then
+		return
+	end
+	for name, value in pairs(saved) do
+		Set(name, value)
+	end
+	ns.db.restore = nil
+end
+
+local token = 0 -- the latest end-of-fishing timer
+
+-- Fishing starts (or goes on): the settings change, and the timer to put them back restarts.
+local function StartSession()
+	ns.db.restore = type(ns.db.restore) == "table" and ns.db.restore or {}
+	local saved = ns.db.restore
+	for name, value in pairs(Wanted()) do
+		if saved[name] == nil then
+			local was = ns.String(C_CVar.GetCVar(name))
+			if was and was ~= value and Set(name, value) then
+				saved[name] = was
+			end
+		end
+	end
+end
+
+-- Puts the settings back LINGER seconds from now, unless fishing goes on.
+local function EndSessionLater()
+	token = token + 1
+	local mine = token
+	C_Timer.After(LINGER, function()
+		if mine == token and not Channeling() then
+			Fishing.Restore()
+		end
+	end)
+end
+
+-- ----------------------------------------------------------------- setup
+
+-- At login: the button, the checks, and the events that change what the key does.
+function Fishing.Setup()
+	Fishing.Restore() -- left over from a /reload or crash while fishing
+	button = CreateFrame("Button", BUTTON, UIParent, "SecureActionButtonTemplate")
+	button:SetAttribute("type", "macro")
+	button:SetAttribute("useOnKeyDown", true) -- acts on the press, not the release
+	button:RegisterForClicks("AnyDown", "AnyUp")
+	button:Hide()
+
+	local elapsed = 0
+	local ticker = CreateFrame("Frame")
+	ticker:SetScript("OnUpdate", function(_, dt)
+		elapsed = elapsed + dt
+		if elapsed >= POLL then
+			elapsed = 0
+			local ok, err = pcall(Fishing.Update)
+			if not ok then
+				ns.Fault("key: " .. tostring(err))
+			end
+		end
+	end)
+
+	-- A fight: the key goes back to normal while the game still allows it; the fishing settings
+	-- go back too.
+	ns.On("PLAYER_REGEN_DISABLED", function()
+		ClearOverrideBindings(button)
+		current, currentKey = nil, nil
+		token = token + 1
+		Fishing.Restore()
+	end)
+	ns.On("UNIT_SPELLCAST_CHANNEL_START", function(_, unit)
+		if unit == "player" and Channeling() then
+			StartSession()
+			Fishing.Update()
+		end
+	end)
+	ns.On("UNIT_SPELLCAST_CHANNEL_STOP", function(_, unit)
+		if unit == "player" then
+			EndSessionLater()
+		end
+	end)
+	-- The pole comes off: fishing is over.
+	ns.On("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
+		if slot == 16 and not ns.Gear.HasPole() then
+			token = token + 1
+			Fishing.Restore()
+		end
+	end)
+	ns.On("PLAYER_LOGOUT", function()
+		Fishing.Restore()
+	end)
+end
+
+-- Turns the fishing settings off right away (the addon was switched off, or an option changed).
+function Fishing.StopSession()
+	token = token + 1
+	Fishing.Restore()
+end

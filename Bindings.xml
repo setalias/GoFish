@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="GOFISH_SWAP" header="GOFISH" category="ADDONS">
+		GoFish_Swap()
+	</Binding>
+</Bindings>
