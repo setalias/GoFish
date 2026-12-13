@@ -12,6 +12,7 @@
 ## Category-frFR: Métiers
 ## Category-esES: Profesiones
 ## Category-esMX: Profesiones
+## X-Curse-Project-ID: 1872876
 ## X-Localizations: enUS, deDE, frFR, esES, esMX
 ## IconTexture: Interface\AddOns\GoFish\Libs\ForeverKit\media\badge_GF
 ## SavedVariables: GoFishDB
