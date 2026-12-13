@@ -25,7 +25,7 @@ ns.InCombat = Kit.InCombat
 
 -- Where the addon's textures live.
 ns.MEDIA = "Interface\\AddOns\\GoFish\\media\\"
--- The family's lettered badge (GF) where the kit has one, else the game's fishing icon.
+-- The addon's painted icon where the kit has one, else the game's fishing icon.
 ns.ICON = (Kit.BadgeIcon and Kit.BadgeIcon("GoFish")) or 136245
 
 -- -------------------------------------------------------------------- chat
