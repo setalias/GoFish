@@ -9,6 +9,8 @@ local Kit = LibStub("ForeverKit-1")
 local Settings = {}
 ns.Settings = Settings
 
+local BANNER_W, BANNER_H = 1024, 341 -- the part of media/banner.tga the art uses (tools/make-banner.py)
+
 BINDING_HEADER_GOFISH = "GoFish"
 BINDING_NAME_GOFISH_SWAP = L["Fishing pole on or off"]
 
@@ -256,7 +258,8 @@ function Settings.Window()
 			onReset = function()
 				ns.Fishing.Rebind()
 			end,
-			header = { text = "GoFish", fadeFrom = 0.7 },
+			header = { texture = ns.MEDIA .. "banner", width = BANNER_W, height = BANNER_H, texWidth = 1024,
+				texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 },
 			pages = PAGES,
 			onError = ns.Fault,
 			version = Kit.Version(ns.ADDON),

@@ -9,6 +9,8 @@ ignore:
   - CONTRIBUTING.md
   - tests
   - tools
+  - media/banner.png
+  - media/logo.png
   - Libs/ForeverKit/SOURCE
   - .github
   - .luacheckrc
