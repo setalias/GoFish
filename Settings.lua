@@ -207,6 +207,9 @@ local function BuildWeapons(page)
 	page:Toggle("poleBack", L["Pole back on after the fight"], nil, nil, function()
 		return ns.db.rearm
 	end)
+	page:Section(L["When I mount"])
+	page:Toggle("mountWeapons", L["Weapons on when I mount"],
+		L["The fishing key on that mount gets off, puts the pole back on and casts."])
 	page:Section(L["My weapons"], L["empty: what you held before the pole"])
 	page:Row(L["Main hand"], nil, function(row)
 		return WeaponSlot(row, "mainHand")

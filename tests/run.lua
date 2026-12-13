@@ -239,6 +239,51 @@ test("no rearm when the option is off or no pole is held", function()
 	eq(state.equipped[16], 6256)
 end)
 
+test("mounting with the pole: weapons on; Space on that mount gets off, puts the pole on, casts", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	state.equipped = { [16] = 2000, [17] = 2001 }
+	state.bags = { [6256] = 1 }
+	local ns = Start(state)
+	ns.Gear.Swap() -- pole on
+	state.mounted = true
+	Mock.Fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+	eq(state.equipped[16], 2000, "sword on for the ride")
+	eq(state.equipped[17], 2001, "shield on for the ride")
+	Mock.Tick()
+	eq(Mock.Bound("SPACE"), "click", "the key still fishes on that mount")
+	local macro = _G.GoFishButton:GetAttribute("macrotext")
+	has(macro, "/dismount [mounted]\n/cancelform [form]\n/equip item:6256\n/cast Fishing")
+	state.speed = 7
+	Mock.Tick()
+	eq(Mock.Bound("SPACE"), nil, "riding: Space jumps")
+	state.speed = 0
+	state.mounted = false
+	Mock.Fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+	Mock.Tick()
+	eq(Mock.Bound("SPACE"), nil, "got off by hand: weapons stay, Space is normal")
+end)
+
+test("mounting with the option off, or without the pole, swaps nothing", function()
+	local state = Mock.DefaultState()
+	state.equipped = { [16] = 6256 }
+	local ns = Start(state)
+	ns.char.mainHand = 2000
+	ns.db.mountWeapons = false
+	state.mounted = true
+	Mock.Fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+	eq(state.equipped[16], 6256, "option off")
+	state.mounted = false
+	Mock.Fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+	ns.db.mountWeapons = true
+	state.equipped[16] = 2002
+	state.mounted = true
+	Mock.Fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+	eq(state.equipped[16], 2002, "no pole in hand")
+	Mock.Tick()
+	eq(Mock.Bound("SPACE"), nil, "and Space stays normal")
+end)
+
 -- ---------------------------------------------------------------- while fishing
 
 test("fishing settings change on the cast and come back after", function()

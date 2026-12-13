@@ -235,6 +235,7 @@ local function Install(state)
 	_G.UnitIsDeadOrGhost = function() return state.dead end
 	_G.UnitOnTaxi = function() return state.taxi end
 	_G.IsSwimming = function() return state.swimming end
+	_G.IsMounted = function() return state.mounted == true end
 	_G.IsFalling = function() return state.falling end
 	_G.GetUnitSpeed = function() return state.speed end
 	_G.UnitChannelInfo = function()

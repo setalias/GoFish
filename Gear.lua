@@ -98,12 +98,18 @@ function Gear.WeaponsOn()
 	return done
 end
 
--- Puts the pole on: the last one held, else the first in the bags. Returns true when it did.
-function Gear.PoleOn()
+-- The pole to put on: the last one held when it is in the bags, else the first one there, or nil.
+function Gear.PoleID()
 	local pole = ns.char.pole
 	if pole == 0 or InBags(pole) == 0 then
 		pole = PoleInBags()
 	end
+	return pole
+end
+
+-- Puts the pole on: the last one held, else the first in the bags. Returns true when it did.
+function Gear.PoleOn()
+	local pole = Gear.PoleID()
 	if not pole then
 		return false
 	end
@@ -149,7 +155,20 @@ local function FightEnds()
 	end
 end
 
--- At login: what is held now, and the fight events.
+-- Mounting with the pole in hand: the weapons go on for the ride. Gear.mountSwap stays true
+-- while on that mount, so the fishing key can get off, put the pole back on and cast.
+Gear.mountSwap = false
+local function MountChanged()
+	if not IsMounted() then
+		Gear.mountSwap = false
+		return
+	end
+	if ns.db.enabled and ns.db.mountWeapons and not ns.InCombat() and Gear.HasPole() and Gear.WeaponsOn() then
+		Gear.mountSwap = true
+	end
+end
+
+-- At login: what is held now, and the fight and mount events.
 function Gear.Setup()
 	Gear.Remember()
 	ns.On("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
@@ -159,4 +178,5 @@ function Gear.Setup()
 	end)
 	ns.On("PLAYER_REGEN_DISABLED", FightStarts)
 	ns.On("PLAYER_REGEN_ENABLED", FightEnds)
+	ns.On("PLAYER_MOUNT_DISPLAY_CHANGED", MountChanged)
 end

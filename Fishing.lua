@@ -30,8 +30,8 @@ local currentMacro -- the macro the button holds
 -- ----------------------------------------------------------------- the decision
 
 -- What the key should do, from a description of the moment (a plain table, so it can be tested):
--- enabled, key, combat, dead, taxi, channeling (fishing), pole, moving, swimming, lure (item ID
--- or nil). Returns nil (the key works as normal), "reel", "lure" or "cast".
+-- enabled, key, combat, dead, taxi, channeling (fishing), pole (in hand, or one to put on), moving,
+-- swimming, lure (item ID or nil). Returns nil (the key works as normal), "reel", "lure" or "cast".
 function Fishing.Decide(s)
 	if not s.enabled or not s.key or s.combat or s.dead or s.taxi then
 		return nil
@@ -76,7 +76,12 @@ function Fishing.Moment()
 		moving = Moving(),
 		swimming = IsSwimming() == true,
 	}
-	if s.pole and not s.channeling and not s.combat then
+	-- On a mount the weapons went on for: the key gets off, puts the pole back on and casts.
+	if not s.pole and ns.Gear.mountSwap and IsMounted() then
+		s.equipPole = ns.Gear.PoleID()
+		s.pole = s.equipPole ~= nil
+	end
+	if s.pole and not s.equipPole and not s.channeling and not s.combat then
 		s.lure = ns.Lures.Needed()
 	end
 	return s
@@ -94,12 +99,13 @@ local function Unmount()
 	return table.concat(lines, "\n")
 end
 
--- The button's macro for an action.
-local function Macro(action, lure)
+-- The button's macro for an action. pole: a pole's item ID to put on before the cast.
+local function Macro(action, lure, pole)
 	if action == "lure" then
 		return Unmount() .. "\n/use item:" .. lure .. "\n/use " .. 16
 	end
-	return Unmount() .. "\n/cast " .. FishingName()
+	local equip = pole and ("\n/equip item:" .. pole) or ""
+	return Unmount() .. equip .. "\n/cast " .. FishingName()
 end
 
 -- ----------------------------------------------------------------- the key
@@ -114,12 +120,12 @@ end
 
 -- Takes the key over for an action. Never while the key is held down (the game would see the
 -- release on the other binding: a stuck jump or a lost cast). Returns false when it waited.
-local function Bind(action, key, lure)
+local function Bind(action, key, lure, pole)
 	if IsKeyDown(key) then
 		return false
 	end
 	if action ~= "reel" then
-		local macro = Macro(action, lure)
+		local macro = Macro(action, lure, pole)
 		if macro ~= currentMacro then
 			button:SetAttribute("macrotext", macro)
 			currentMacro = macro
@@ -152,7 +158,7 @@ function Fishing.Update()
 		Release()
 		return
 	end
-	Bind(action, s.key, s.lure)
+	Bind(action, s.key, s.lure, s.equipPole)
 end
 
 -- Lets go of the key and takes it again per the settings (the key or the power button changed).

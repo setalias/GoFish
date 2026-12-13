@@ -53,6 +53,7 @@ local DEFAULTS = {
 	loudSplash = false, -- effects up, music and ambience down while fishing
 	rearm = true, -- put the weapons on when attacked with the pole in hand
 	poleBack = true, -- and the pole back on once the fight is over
+	mountWeapons = true, -- put the weapons on when mounting with the pole in hand
 	minimapHide = false,
 }
 ns.DEFAULTS = DEFAULTS

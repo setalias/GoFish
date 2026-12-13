@@ -12,6 +12,7 @@ Languages: English, Deutsch, Français, Español.
 *   **Off the mount.** Press once to hop off and cast.
 *   **Weapons back.** Attacked with the pole? Your weapons go on.
 *   **Pole back.** The pole goes back on after the fight.
+*   **Ride armed.** Mount up and your weapons go on.
 *   **Auto loot.** The catch goes straight to your bags.
 *   **Louder splash.** Hear the bite over music and ambience.
 

@@ -37,6 +37,7 @@ read_globals = {
 	"IsControlKeyDown",
 	"IsFalling",
 	"IsKeyDown",
+	"IsMounted",
 	"IsShiftKeyDown",
 	"IsSwimming",
 	"ItemLocation",
