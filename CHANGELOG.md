@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+### Changed
+- New look for the settings window, the one TransmuteReminder has: night violet and gold, the banner at the top left with no box around it, and each page's title over its settings.
+- The GoFish name and its power button now sit under the page list.
+
 ## 1.0.0
 
 - First version.
