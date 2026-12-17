@@ -193,6 +193,10 @@ local function BuildFishing(page)
 		function()
 			ns.Fishing.StopSession()
 		end)
+	page:Toggle("openCatch", L["Open clams and crates"], L["The key opens what you fished up before the next cast."],
+		function()
+			ns.Fishing.RefreshCatch()
+		end)
 	page:Check(L["Show the minimap button"], nil, function()
 		return not ns.db.minimapHide
 	end, function(v)
@@ -208,6 +212,9 @@ local function BuildWeapons(page)
 	page:Toggle("poleBack", L["Pole back on after the fight"], nil, nil, function()
 		return ns.db.rearm
 	end)
+	page:Section(L["Fishing gear"])
+	page:Toggle("fishingGear", L["Put my fishing gear on with the pole"],
+		L["Soulbound hats, gloves and boots that add Fishing. Yours go back on after."])
 	page:Section(L["When I mount"])
 	page:Toggle("mountWeapons", L["Weapons on when I mount"],
 		L["The fishing key on that mount gets off, puts the pole back on and casts."])

@@ -315,6 +315,88 @@ end)
 
 -- ---------------------------------------------------------------- settings
 
+test("a clam in the bags: the key opens it before the next cast; off means cast", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	state.bags[5523] = 1
+	local ns = Start(state)
+	Mock.Tick()
+	eq(Mock.Bound("SPACE"), "click")
+	has(_G.GoFishButton:GetAttribute("macrotext"), "/use item:5523")
+	state.bags[5523] = 0
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	Mock.Tick()
+	has(_G.GoFishButton:GetAttribute("macrotext"), "/cast Fishing")
+	ns.db.openCatch = false
+	state.bags[5523] = 1
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	Mock.Tick()
+	has(_G.GoFishButton:GetAttribute("macrotext"), "/cast Fishing")
+end)
+
+test("a crate from the bobber is learned and opened; one from elsewhere is not", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	state.now = 100
+	local ns = Start(state)
+	state.bags[6352] = 1 -- looted from a mob: not learned
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	Mock.Tick()
+	has(_G.GoFishButton:GetAttribute("macrotext"), "/cast Fishing")
+	Mock.Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+	state.now = 101
+	state.loot = { 6352 }
+	Mock.Fire("LOOT_OPENED")
+	eq(ns.db.caught["6352"], true, "learned")
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	Mock.Tick()
+	has(_G.GoFishButton:GetAttribute("macrotext"), "/use item:6352")
+end)
+
+test("fishing gear: the soulbound hat goes on with the pole, yours comes back after", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	state.equipped = { [16] = 2000, [1] = 3000 }
+	state.bags = { [6256] = 1, [19972] = 1, [3001] = 1 }
+	local ns = Start(state)
+	ns.Gear.Swap() -- pole on
+	Mock.RunTimers()
+	eq(state.equipped[16], 6256, "pole on")
+	eq(state.equipped[1], 19972, "the bound fishing hat, not the unbound better one")
+	ns.Gear.Swap() -- weapons back
+	Mock.RunTimers()
+	eq(state.equipped[16], 2000)
+	eq(state.equipped[1], 3000, "own hat back")
+	eq(next(ns.char.worn), nil, "nothing left noted")
+end)
+
+test("fishing gear stays on through a fight and when the option is off nothing changes", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	state.equipped = { [16] = 2000, [1] = 3000 }
+	state.bags = { [6256] = 1, [19972] = 1 }
+	local ns = Start(state)
+	ns.Gear.Swap()
+	Mock.RunTimers()
+	eq(state.equipped[1], 19972)
+	state.combat = true
+	Mock.Fire("PLAYER_REGEN_DISABLED")
+	Mock.RunTimers()
+	eq(state.equipped[1], 19972, "no armor swap in a fight")
+	state.combat = false
+	Mock.Fire("PLAYER_REGEN_ENABLED")
+	Mock.RunTimers()
+	eq(state.equipped[16], 6256, "pole back")
+	eq(state.equipped[1], 19972, "fishing hat still on")
+	ns.Gear.Swap()
+	Mock.RunTimers()
+	eq(state.equipped[1], 3000)
+	ns.db.fishingGear = false
+	ns.Gear.Swap()
+	Mock.RunTimers()
+	eq(state.equipped[1], 3000, "option off")
+end)
+
 test("the settings window builds every page", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	local win = ns.Settings.Window()

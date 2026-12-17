@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Clams and crates you fish up are opened by the fishing key before the next cast. Turn it off under Fishing > While fishing.
+- Fishing gear: soulbound hats, gloves and boots that add Fishing go on with the pole, and your own go back on when the pole comes off. Turn it off under Weapons > Fishing gear.
+
 ## 1.1.2
 
 ### Fixed

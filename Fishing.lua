@@ -2,6 +2,7 @@
 -- (Space by default) is taken over; any other time it does what it always does, so Space still
 -- jumps on the move.
 --   * bobber out:  reel in (the game's "interact with target", which soft-targets the bobber)
+--   * a clam or crate you fished up: open it (option)
 --   * no lure on and one wanted: put the lure on (next press casts)
 --   * else:        cast Fishing, getting off the mount (and out of Ghost Wolf or a druid form)
 --                  first. If the game will not cast on the same press, the next press does.
@@ -31,7 +32,8 @@ local currentMacro -- the macro the button holds
 
 -- What the key should do, from a description of the moment (a plain table, so it can be tested):
 -- enabled, key, combat, dead, taxi, channeling (fishing), pole (in hand, or one to put on), moving,
--- swimming, lure (item ID or nil). Returns nil (the key works as normal), "reel", "lure" or "cast".
+-- swimming, open (item ID of a catch to open, or nil), lure (item ID or nil). Returns nil (the key
+-- works as normal), "reel", "open", "lure" or "cast".
 function Fishing.Decide(s)
 	if not s.enabled or not s.key or s.combat or s.dead or s.taxi then
 		return nil
@@ -39,6 +41,8 @@ function Fishing.Decide(s)
 		return "reel"
 	elseif not s.pole or s.moving or s.swimming then
 		return nil
+	elseif s.open then
+		return "open"
 	elseif s.lure then
 		return "lure"
 	end
@@ -48,6 +52,11 @@ end
 -- The Fishing spell's name in the client's language.
 local function FishingName()
 	return ns.String(C_Spell.GetSpellName(FISHING_SPELL)) or ns.String(_G.PROFESSIONS_FISHING) or "Fishing"
+end
+
+-- The Fishing skill's name in the client's language (tooltips name it on fishing gear).
+function Fishing.SkillName()
+	return FishingName()
 end
 
 -- True while the player channels Fishing (the bobber is out).
@@ -82,9 +91,67 @@ function Fishing.Moment()
 		s.pole = s.equipPole ~= nil
 	end
 	if s.pole and not s.equipPole and not s.channeling and not s.combat then
+		s.open = Fishing.toOpen
 		s.lure = ns.Lures.Needed()
 	end
 	return s
+end
+
+-- ----------------------------------------------------------------- the catch
+
+-- Clams that always come from the water. Anything else openable that the bobber brought up is
+-- learned the first time (db.caught), so crates and bloated fish are opened too.
+local OPENABLE = {
+	[5523] = true, -- Small Barnacled Clam
+	[5524] = true, -- Thick-shelled Clam
+	[7973] = true, -- Big-mouth Clam
+}
+
+local lastReel = -100 -- when the bobber last went away (GetTime)
+local REEL_LOOT = 3 -- seconds after that in which a loot window counts as the catch
+
+-- True when this item came out of the water (a known clam, or learned from a catch).
+function Fishing.FromWater(id)
+	return OPENABLE[id] == true or (type(ns.db.caught) == "table" and ns.db.caught[tostring(id)] == true)
+end
+
+-- The first catch in the bags that can be opened now, as an item ID, or nil.
+function Fishing.FindCatch()
+	if not ns.db.openCatch then
+		return nil
+	end
+	for bag = 0, 4 do
+		for slot = 1, ns.Number(C_Container.GetContainerNumSlots(bag)) or 0 do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if type(info) == "table" then
+				local id = ns.Number(info.itemID)
+				if id and ns.Known(info.hasLoot) == true and ns.Known(info.isLocked) ~= true and Fishing.FromWater(id) then
+					return id
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- Looks for a catch to open again (the bags changed).
+function Fishing.RefreshCatch()
+	Fishing.toOpen = Fishing.FindCatch()
+end
+
+-- A loot window opened: right after a reel, what it holds came from the water.
+local function LearnCatch()
+	if GetTime() - lastReel > REEL_LOOT or type(GetNumLootItems) ~= "function" then
+		return
+	end
+	ns.db.caught = type(ns.db.caught) == "table" and ns.db.caught or {}
+	for i = 1, ns.Number(GetNumLootItems()) or 0 do
+		local link = ns.String(GetLootSlotLink(i))
+		local id = link and tonumber(link:match("item:(%d+)"))
+		if id then
+			ns.db.caught[tostring(id)] = true
+		end
+	end
 end
 
 -- ----------------------------------------------------------------- the macros
@@ -101,6 +168,9 @@ end
 
 -- The button's macro for an action. pole: a pole's item ID to put on before the cast.
 local function Macro(action, lure, pole)
+	if action == "open" then
+		return "/use item:" .. lure
+	end
 	if action == "lure" then
 		return Unmount() .. "\n/use item:" .. lure .. "\n/use " .. 16
 	end
@@ -158,7 +228,7 @@ function Fishing.Update()
 		Release()
 		return
 	end
-	Bind(action, s.key, s.lure, s.equipPole)
+	Bind(action, s.key, action == "open" and s.open or s.lure, s.equipPole)
 end
 
 -- Lets go of the key and takes it again per the settings (the key or the power button changed).
@@ -176,7 +246,7 @@ function Fishing.Rebind()
 	return true
 end
 
--- What the key does now (for the minimap tooltip): nil, "cast", "lure" or "reel".
+-- What the key does now (for the minimap tooltip): nil, "cast", "open", "lure" or "reel".
 function Fishing.Current()
 	return current
 end
@@ -285,9 +355,14 @@ function Fishing.Setup()
 	end)
 	ns.On("UNIT_SPELLCAST_CHANNEL_STOP", function(_, unit)
 		if unit == "player" then
+			lastReel = GetTime()
 			EndSessionLater()
 		end
 	end)
+	ns.On("LOOT_READY", LearnCatch)
+	ns.On("LOOT_OPENED", LearnCatch)
+	ns.On("BAG_UPDATE_DELAYED", Fishing.RefreshCatch)
+	Fishing.RefreshCatch()
 	-- The pole comes off: fishing is over.
 	ns.On("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
 		if slot == 16 and not ns.Gear.HasPole() then

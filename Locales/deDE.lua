@@ -50,4 +50,9 @@ ns.AddLocale("deDE", {
 	["Your weapons back the moment something attacks."] = "Deine Waffen zurück, sobald dich etwas angreift.",
 	["empty: what you held before the pole"] = "leer: was du vor der Angel hattest",
 	["put back when you stop"] = "zurückgesetzt, wenn du aufhörst",
+	["Open clams and crates"] = "Muscheln und Kisten öffnen",
+	["The key opens what you fished up before the next cast."] = "Die Taste öffnet, was du geangelt hast, vor dem nächsten Auswurf.",
+	["Fishing gear"] = "Angelausrüstung",
+	["Put my fishing gear on with the pole"] = "Angelausrüstung mit der Angel anlegen",
+	["Soulbound hats, gloves and boots that add Fishing. Yours go back on after."] = "Seelengebundene Hüte, Handschuhe und Stiefel mit Angeln-Bonus. Deine kommen danach wieder dran.",
 })

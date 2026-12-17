@@ -3,6 +3,8 @@
 --   * Swap(): pole on, or weapons back (/gf swap, and a key in the game's Key Bindings).
 --   * Attacked with the pole in hand: the weapons go on at once (weapons can be swapped in a
 --     fight), and the pole comes back when the fight is over. Both are options.
+--   * Fishing gear (option): when the pole goes on, soulbound hats, gloves and boots that add
+--     Fishing go on with it; when the pole comes off out of a fight, what was worn comes back.
 
 local _, ns = ...
 
@@ -168,15 +170,141 @@ local function MountChanged()
 	end
 end
 
+-- ----------------------------------------------------------------- fishing gear
+
+-- The slots fishing gear can go in, by the item's equip location.
+local TACKLE_SLOTS = { INVTYPE_HEAD = 1, INVTYPE_HAND = 10, INVTYPE_FEET = 8 }
+
+-- The Fishing bonus a tooltip promises ("Equip: Increased Fishing +5."), or 0. data is what
+-- C_TooltipInfo returned.
+function Gear.FishingBonus(data)
+	if type(data) ~= "table" or type(data.lines) ~= "table" then
+		return 0
+	end
+	local skill = ns.Fishing.SkillName()
+	for _, line in ipairs(data.lines) do
+		local text = ns.String(line.leftText)
+		if text and text:find(skill, 1, true) then
+			local bonus = tonumber(text:match("%+%s*(%d+)") or text:match("(%d+)"))
+			if bonus and bonus > 0 then
+				return bonus
+			end
+		end
+	end
+	return 0
+end
+
+-- The Fishing bonus of what is worn in a slot (0 when none).
+local function WornBonus(slot)
+	if not Equipped(slot) then
+		return 0
+	end
+	local ok, data = pcall(C_TooltipInfo.GetInventoryItem, "player", slot)
+	return ok and Gear.FishingBonus(data) or 0
+end
+
+-- True when the bag item is soulbound (putting it on binds nothing new).
+local function Bound(bag, slot)
+	if not (ItemLocation and C_Item.IsBound) then
+		return false
+	end
+	local ok, yes = pcall(C_Item.IsBound, ItemLocation:CreateFromBagAndSlot(bag, slot))
+	return ok and ns.Known(yes) == true
+end
+
+-- The best soulbound fishing gear in the bags: { [inventory slot] = { id, bonus } }.
+function Gear.Tackle()
+	local best = {}
+	for bag = 0, 4 do
+		for slot = 1, ns.Number(C_Container.GetContainerNumSlots(bag)) or 0 do
+			local id = ns.Number(C_Container.GetContainerItemID(bag, slot))
+			local where = id and TACKLE_SLOTS[select(4, C_Item.GetItemInfoInstant(id)) or ""]
+			if where and Bound(bag, slot) then
+				local ok, data = pcall(C_TooltipInfo.GetBagItem, bag, slot)
+				local bonus = ok and Gear.FishingBonus(data) or 0
+				if bonus > 0 and (not best[where] or bonus > best[where].bonus) then
+					best[where] = { id = id, bonus = bonus }
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- The pole went on: better fishing gear from the bags goes on too, and what it replaces is noted.
+function Gear.TackleOn()
+	if not (ns.db.enabled and ns.db.fishingGear) or ns.InCombat() then
+		return
+	end
+	local worn = ns.char.worn
+	for slot, item in pairs(Gear.Tackle()) do
+		if item.bonus > WornBonus(slot) then
+			if worn[slot] == nil then
+				worn[slot] = Equipped(slot) or 0
+			end
+			C_Item.EquipItemByName(item.id, slot)
+		end
+	end
+end
+
+-- The pole came off out of a fight: what was worn before the fishing gear goes back on. Kept when
+-- the pole came off for a ride (it goes back on at the water) or the thing is no longer carried.
+function Gear.TackleOff()
+	if ns.InCombat() or Gear.mountSwap then
+		return
+	end
+	local worn = ns.char.worn
+	for slot, id in pairs(worn) do
+		if type(id) == "number" and id ~= 0 and InBags(id) > 0 and Equipped(slot) ~= id then
+			C_Item.EquipItemByName(id, slot)
+		end
+		worn[slot] = nil
+	end
+end
+
+local hadPole = false -- a pole was in hand at the last look
+
+-- The main hand changed: fishing gear on with the pole, off after it.
+local function PoleChanged()
+	local has = Gear.HasPole()
+	if has == hadPole then
+		return
+	end
+	hadPole = has
+	-- A moment later: the hand swap may still be under way.
+	C_Timer.After(0.3, function()
+		if Gear.HasPole() ~= has then
+			return
+		end
+		if has then
+			Gear.TackleOn()
+		else
+			Gear.TackleOff()
+		end
+	end)
+end
+
 -- At login: what is held now, and the fight and mount events.
 function Gear.Setup()
 	Gear.Remember()
+	hadPole = Gear.HasPole()
 	ns.On("PLAYER_EQUIPMENT_CHANGED", function(_, slot)
 		if slot == MAIN or slot == OFF then
 			Gear.Remember()
 		end
+		if slot == MAIN then
+			PoleChanged()
+		end
 	end)
 	ns.On("PLAYER_REGEN_DISABLED", FightStarts)
 	ns.On("PLAYER_REGEN_ENABLED", FightEnds)
+	ns.On("PLAYER_REGEN_ENABLED", function()
+		-- The weapons went on for the fight and the pole is not coming back: own gear back on.
+		C_Timer.After(1, function()
+			if not Gear.HasPole() and not ns.InCombat() then
+				Gear.TackleOff()
+			end
+		end)
+	end)
 	ns.On("PLAYER_MOUNT_DISPLAY_CHANGED", MountChanged)
 end

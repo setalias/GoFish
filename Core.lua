@@ -54,6 +54,8 @@ local DEFAULTS = {
 	rearm = true, -- put the weapons on when attacked with the pole in hand
 	poleBack = true, -- and the pole back on once the fight is over
 	mountWeapons = true, -- put the weapons on when mounting with the pole in hand
+	openCatch = true, -- the key opens clams and crates fished up, before the next cast
+	fishingGear = true, -- soulbound fishing hats, gloves and boots go on with the pole
 	minimapHide = false,
 }
 ns.DEFAULTS = DEFAULTS
@@ -66,6 +68,7 @@ local CHAR_DEFAULTS = {
 	lastOff = 0,
 	pole = 0, -- the last pole held
 }
+-- Also per character: worn = { [inventory slot] = item ID taken off for fishing gear (0: none) }.
 
 -- Fills in what a saved table is missing, and drops values of the wrong type.
 local function Fill(db, defaults)
@@ -88,6 +91,9 @@ function ns.InitDB()
 	ns.db = db
 	local char = type(GoFishCharDB) == "table" and GoFishCharDB or {}
 	Fill(char, CHAR_DEFAULTS)
+	if type(char.worn) ~= "table" then
+		char.worn = {}
+	end
 	GoFishCharDB = char
 	ns.char = char
 	return db

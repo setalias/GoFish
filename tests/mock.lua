@@ -161,6 +161,11 @@ Mock.ITEMS = {
 	[6529] = { 0, 8, "Shiny Bauble" },
 	[6530] = { 0, 8, "Nightcrawlers" },
 	[6533] = { 0, 8, "Aquadynamic Fish Attractor" },
+	[5523] = { 15, 0, "Small Barnacled Clam" },
+	[6352] = { 15, 0, "Waterlogged Crate" },
+	[19972] = { 4, 1, "Lucky Fishing Hat", "INVTYPE_HEAD", "Equip: Increased Fishing +5." },
+	[3000] = { 4, 1, "Plain Hat", "INVTYPE_HEAD" },
+	[3001] = { 4, 1, "Unbound Angler's Hat", "INVTYPE_HEAD", "Equip: Increased Fishing +10." },
 }
 
 function Mock.DefaultState()
@@ -180,6 +185,10 @@ function Mock.DefaultState()
 		cvars = { SoftTargetInteract = "2", SoftTargetInteractArc = "0", SoftTargetInteractRange = "10",
 			autoLootDefault = "0", Sound_SFXVolume = "0.5", Sound_MusicVolume = "0.4", Sound_AmbienceVolume = "0.6" },
 		cursor = nil, -- an item ID held on the cursor
+		lootable = { [5523] = true, [6352] = true }, -- openable items
+		unbound = { [3001] = true }, -- items not yet soulbound
+		loot = {}, -- item IDs in the open loot window
+		now = 0,
 	}
 end
 
@@ -222,7 +231,27 @@ local function Install(state)
 		return state.keysDown[key] == true
 	end
 	_G.GetLocale = function() return "enUS" end
-	_G.GetTime = function() return 0 end
+	_G.GetTime = function() return state.now end
+	_G.GetNumLootItems = function() return #state.loot end
+	_G.GetLootSlotLink = function(i)
+		return state.loot[i] and ("|Hitem:" .. state.loot[i] .. "::|h[x]|h") or nil
+	end
+	_G.ItemLocation = { CreateFromBagAndSlot = function(_, bag, slot)
+		return { bag = bag, slot = slot }
+	end }
+	-- What C_TooltipInfo gives for an item: its one special line, if any.
+	local function Tip(id)
+		local i = id and Mock.ITEMS[id]
+		return { lines = { { leftText = i and i[3] or "" }, i and i[5] and { leftText = i[5] } or nil } }
+	end
+	_G.C_TooltipInfo = {
+		GetInventoryItem = function(_, slot)
+			return Tip(state.equipped[slot])
+		end,
+		GetBagItem = function(bag, slot)
+			return Tip(_G.C_Container.GetContainerItemID(bag, slot))
+		end,
+	}
 	_G.C_Timer = { After = function(_, fn)
 		timers[#timers + 1] = fn
 	end }
@@ -256,7 +285,7 @@ local function Install(state)
 			if not i then
 				return nil
 			end
-			return id, "", "", "", 134400, i[1], i[2]
+			return id, "", "", i[4] or "", 134400, i[1], i[2]
 		end,
 		GetItemCount = function(id)
 			local n = state.bags[id] or 0
@@ -271,6 +300,10 @@ local function Install(state)
 			return Mock.ITEMS[id] and Mock.ITEMS[id][3]
 		end,
 		GetItemIconByID = function() return 134400 end,
+		IsBound = function(where)
+			local id = _G.C_Container.GetContainerItemID(where.bag, where.slot)
+			return id ~= nil and not state.unbound[id]
+		end,
 		EquipItemByName = function(id, slot)
 			Mock.equips[#Mock.equips + 1] = { id, slot }
 			local was = state.equipped[slot]
@@ -283,6 +316,10 @@ local function Install(state)
 		end,
 	}
 	_G.C_Container = {
+		GetContainerItemInfo = function(bag, slot)
+			local id = _G.C_Container.GetContainerItemID(bag, slot)
+			return id and { itemID = id, hasLoot = state.lootable[id] == true, isLocked = false } or nil
+		end,
 		GetContainerNumSlots = function(bag)
 			return bag == 0 and 16 or 0
 		end,
