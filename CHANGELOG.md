@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 ### Added
 - Clams and crates you fish up are opened by the fishing key before the next cast. Turn it off under Fishing > While fishing.
