@@ -184,6 +184,8 @@ function Mock.DefaultState()
 		enchant = false, -- a lure on the main hand
 		cvars = { SoftTargetInteract = "2", SoftTargetInteractArc = "0", SoftTargetInteractRange = "10",
 			autoLootDefault = "0", Sound_SFXVolume = "0.5", Sound_MusicVolume = "0.4", Sound_AmbienceVolume = "0.6" },
+		herbs = true, -- Find Herbs is on
+		view = 200, -- yards from the middle of the minimap to its edge
 		cursor = nil, -- an item ID held on the cursor
 		lootable = { [5523] = true, [6352] = true }, -- openable items
 		unbound = { [3001] = true }, -- items not yet soulbound
@@ -221,6 +223,16 @@ local function Install(state)
 	_G.SlashCmdList = {}
 	_G.GameTooltip = NewFrame("GameTooltip", "GameTooltip")
 	_G.Minimap = NewFrame("Minimap", "Minimap")
+	_G.C_Minimap = {
+		GetNumTrackingTypes = function() return 2 end,
+		GetTrackingInfo = function(i)
+			if i == 1 then
+				return { name = "Mailbox", spellID = nil, active = true }
+			end
+			return { name = "Find Herbs", spellID = 2383, active = state.herbs }
+		end,
+		GetViewRadius = function() return state.view end,
+	}
 	_G.InCombatLockdown = function()
 		return state.combat
 	end
@@ -370,6 +382,7 @@ local function Install(state)
 		return key == "SPACE" and "Space" or key
 	end
 	_G.LibStub = nil
+	_G.GoFishHerbRing = nil
 	_G.GoFishDB = state.savedDB
 	_G.GoFishCharDB = state.savedChar
 end

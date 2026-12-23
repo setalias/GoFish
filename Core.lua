@@ -5,6 +5,7 @@
 --   Gear.lua      the fishing pole and the weapons it replaces (swap, re-equip when attacked)
 --   Lures.lua     which lure to put on the pole
 --   Fishing.lua   the one key: what it does right now (cast, lure, reel, or nothing)
+--   Herbs.lua     the ring on the minimap that shows how far Find Herbs reaches
 --   Settings.lua  the settings window, the minimap button
 
 local ADDON, ns = ...
@@ -56,6 +57,8 @@ local DEFAULTS = {
 	mountWeapons = true, -- put the weapons on when mounting with the pole in hand
 	openCatch = true, -- the key opens clams and crates fished up, before the next cast
 	fishingGear = true, -- soulbound fishing hats, gloves and boots go on with the pole
+	herbRing = false, -- the ring on the minimap as far out as Find Herbs shows herbs
+	herbRange = 100, -- its radius in yards
 	minimapHide = false,
 }
 ns.DEFAULTS = DEFAULTS
@@ -121,6 +124,7 @@ end
 function ns.SetEnabled(on)
 	ns.db.enabled = on and true or false
 	ns.Fishing.Rebind()
+	ns.Herbs.Update()
 end
 
 local COMMANDS = {
@@ -181,7 +185,7 @@ ns.On("PLAYER_LOGIN", function()
 		return
 	end
 	ns.InitDB()
-	for _, module in ipairs({ ns.Gear, ns.Fishing, ns.Settings }) do
+	for _, module in ipairs({ ns.Gear, ns.Fishing, ns.Herbs, ns.Settings }) do
 		local ok, err = pcall(module.Setup)
 		if not ok then
 			ns.Fault("setup: " .. tostring(err))
