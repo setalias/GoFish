@@ -55,12 +55,4 @@ ns.AddLocale("frFR", {
 	["Fishing gear"] = "Équipement de pêche",
 	["Put my fishing gear on with the pole"] = "Mettre mon équipement de pêche avec la canne",
 	["Soulbound hats, gloves and boots that add Fishing. Yours go back on after."] = "Chapeaux, gants et bottes liés qui ajoutent de la Pêche. Les vôtres reviennent ensuite.",
-	["Minimap"] = "Mini-carte",
-	["Show herb range"] = "Afficher la portée des herbes",
-	["A circle on the minimap while Find Herbs is on. Herbs inside it show up."] = "Un cercle sur la mini-carte tant que la découverte d'herbes est active. Les herbes à l'intérieur apparaissent.",
-	["Range"] = "Portée",
-	["About 100 yards. Change it if herbs show up sooner or later."] = "Environ 100 mètres. Changez-la si les herbes apparaissent plus tôt ou plus tard.",
-	["%d yd"] = "%d m",
-	["Herbs"] = "Herbes",
-	["How far Find Herbs reaches."] = "Jusqu'où porte la découverte d'herbes.",
 })

@@ -32,5 +32,4 @@ Locales\esES.lua
 Gear.lua
 Lures.lua
 Fishing.lua
-Herbs.lua
 Settings.lua

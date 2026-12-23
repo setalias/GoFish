@@ -400,51 +400,10 @@ end)
 test("the settings window builds every page", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	local win = ns.Settings.Window()
-	for _, key in ipairs({ "fishing", "weapons", "herbs", "help" }) do
+	for _, key in ipairs({ "fishing", "weapons", "help" }) do
 		win:Open(key)
 	end
 	eq(#Mock.chat, 0, "no chat")
-end)
-
-test("herb range ring: size follows the zoom, hidden when it does not fit", function()
-	local state = Mock.DefaultState()
-	local ns = Start(state)
-	eq(rawget(_G, "GoFishHerbRing") and _G.GoFishHerbRing.shown or false, false, "off by default")
-	eq(ns.Herbs.Radius(100, 200, 140), 35)
-	eq(ns.Herbs.Radius(100, 66, 140), nil, "the whole minimap is in range")
-	eq(ns.Herbs.Radius(100, nil, 140), nil)
-	ns.db.herbRing = true
-	ns.Herbs.Update()
-	local ring = _G.GoFishHerbRing
-	eq(ring.shown, true)
-	eq(ring.line.shown, true)
-	state.view = 66
-	Mock.Tick()
-	eq(ring.line.shown, false, "zoomed in")
-	state.view = 200
-	Mock.Tick()
-	eq(ring.line.shown, true, "zoomed back out")
-	eq(ns.lastError, nil)
-end)
-
-test("herb range ring: only while Find Herbs is on and the addon is on", function()
-	local state = Mock.DefaultState()
-	state.savedDB = { version = 1, herbRing = true }
-	local ns = Start(state)
-	local ring = _G.GoFishHerbRing
-	eq(ring.shown, true, "on at login")
-	state.herbs = false
-	Mock.Fire("MINIMAP_UPDATE_TRACKING")
-	eq(ring.shown, false)
-	state.herbs = nil
-	Mock.Fire("MINIMAP_UPDATE_TRACKING")
-	eq(ring.shown, false, "unreadable keeps the last answer")
-	state.herbs = true
-	Mock.Fire("MINIMAP_UPDATE_TRACKING")
-	eq(ring.shown, true)
-	ns.SetEnabled(false)
-	eq(ring.shown, false)
-	eq(ns.lastError, nil)
 end)
 
 test("Reset page puts the key and lure back, and the key moves back to Space", function()

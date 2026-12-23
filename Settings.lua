@@ -233,24 +233,6 @@ local function BuildWeapons(page)
 	page:Text(L["Bind the swap to a key in the game's Key Bindings, under GoFish."])
 end
 
--- The Herbs page: the range ring on the minimap.
-local function BuildHerbs(page)
-	page:Section(L["Minimap"])
-	page:Toggle("herbRing", L["Show herb range"],
-		L["A circle on the minimap while Find Herbs is on. Herbs inside it show up."],
-		ns.Herbs.Update)
-	page:Slider(L["Range"], L["About 100 yards. Change it if herbs show up sooner or later."], 50, 150, 5, function()
-		return ns.db.herbRange
-	end, function(v)
-		ns.db.herbRange = math.floor(v + 0.5)
-		ns.Herbs.Update()
-	end, function(v)
-		return L["%d yd"]:format(math.floor(v + 0.5))
-	end, function()
-		return ns.db.herbRing
-	end)
-end
-
 -- The Commands page.
 local function BuildHelp(page)
 	page:Section(L["Commands"])
@@ -271,7 +253,6 @@ local PAGES = {
 	{ key = "fishing", label = L["Fishing"], subtitle = L["One key to cast and reel in."], build = BuildFishing },
 	{ key = "weapons", label = L["Weapons"], subtitle = L["Your weapons back the moment something attacks."],
 		build = BuildWeapons },
-	{ key = "herbs", label = L["Herbs"], subtitle = L["How far Find Herbs reaches."], build = BuildHerbs },
 	{ key = "help", label = L["Commands"], subtitle = L["Every command."], build = BuildHelp, reset = false },
 }
 
@@ -290,7 +271,6 @@ function Settings.Window()
 			defaults = ns.DEFAULTS,
 			onReset = function()
 				ns.Fishing.Rebind()
-				ns.Herbs.Update()
 			end,
 			header = { texture = ns.MEDIA .. "banner", width = BANNER_W, height = BANNER_H, texWidth = 1024,
 				texHeight = 256 },

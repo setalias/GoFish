@@ -55,12 +55,4 @@ ns.AddLocale("deDE", {
 	["Fishing gear"] = "Angelausrüstung",
 	["Put my fishing gear on with the pole"] = "Angelausrüstung mit der Angel anlegen",
 	["Soulbound hats, gloves and boots that add Fishing. Yours go back on after."] = "Seelengebundene Hüte, Handschuhe und Stiefel mit Angeln-Bonus. Deine kommen danach wieder dran.",
-	["Minimap"] = "Minikarte",
-	["Show herb range"] = "Kräuterreichweite zeigen",
-	["A circle on the minimap while Find Herbs is on. Herbs inside it show up."] = "Ein Kreis auf der Minikarte, solange die Kräutersuche an ist. Kräuter darin werden angezeigt.",
-	["Range"] = "Reichweite",
-	["About 100 yards. Change it if herbs show up sooner or later."] = "Etwa 100 Meter. Ändere sie, wenn Kräuter früher oder später auftauchen.",
-	["%d yd"] = "%d m",
-	["Herbs"] = "Kräuter",
-	["How far Find Herbs reaches."] = "Wie weit die Kräutersuche reicht.",
 })
