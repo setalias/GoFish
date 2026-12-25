@@ -55,6 +55,7 @@ local DEFAULTS = {
 	poleBack = true, -- and the pole back on once the fight is over
 	mountWeapons = true, -- put the weapons on when mounting with the pole in hand
 	openCatch = true, -- the key opens clams and crates fished up, before the next cast
+	bagsFull = true, -- say so on screen when casting with full bags
 	fishingGear = true, -- soulbound fishing hats, gloves and boots go on with the pole
 	minimapHide = false,
 }

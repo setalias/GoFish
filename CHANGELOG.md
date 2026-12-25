@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The fishing key also reels in where the game keeps your cast hidden from addons, as it can in dungeons. It could cast again there instead.
+
+### Added
+- Shift with the fishing key does what the key normally does, so Shift + Space jumps while you stand with a pole. If you already use that pair for something, it stays yours.
+- A line on screen when you cast with full bags. Turn it off under Fishing > While fishing.
+- When another addon uses your fishing key too, the settings and the minimap tooltip say so.
+
 ## 1.3.0
 
 ### Changed

@@ -55,4 +55,8 @@ ns.AddLocale("frFR", {
 	["Fishing gear"] = "Équipement de pêche",
 	["Put my fishing gear on with the pole"] = "Mettre mon équipement de pêche avec la canne",
 	["Soulbound hats, gloves and boots that add Fishing. Yours go back on after."] = "Chapeaux, gants et bottes liés qui ajoutent de la Pêche. Les vôtres reviennent ensuite.",
+	["Another addon uses %s too. Pick another key here, or change it there."] = "Un autre addon utilise aussi %s. Choisissez une autre touche ici, ou changez-la là-bas.",
+	["Warn when my bags are full"] = "Prévenir quand mes sacs sont pleins",
+	["A line on screen when you cast with no room left."] = "Une ligne à l'écran quand vous lancez sans place libre.",
+	["Your bags are full. The next catch may not fit."] = "Vos sacs sont pleins. La prochaine prise risque de ne pas rentrer.",
 })

@@ -6,6 +6,8 @@
 --   * no lure on and one wanted: put the lure on (next press casts)
 --   * else:        cast Fishing, getting off the mount (and out of Ghost Wolf or a druid form)
 --                  first. If the game will not cast on the same press, the next press does.
+-- While the key is taken over, Shift with it does what the key normally does (Shift + Space jumps).
+-- When another addon has taken the same key, Fishing.Clash says so (settings, minimap tooltip).
 -- The key is never switched while it is held down, and never in a fight (the game forbids it):
 -- when a fight starts the key goes back to normal at once.
 --
@@ -14,6 +16,8 @@
 -- splash is louder (option). What they were is saved, so a /reload or crash puts them back too.
 
 local _, ns = ...
+local L = ns.L
+local Kit = LibStub("ForeverKit-1")
 
 local Fishing = {}
 ns.Fishing = Fishing
@@ -59,9 +63,14 @@ function Fishing.SkillName()
 	return FishingName()
 end
 
--- True while the player channels Fishing (the bobber is out).
+-- True while the player channels Fishing (the bobber is out). In some places (dungeons) the game
+-- keeps the spell's name secret. It still tells whether a cast bar is up: with a pole in hand
+-- that is the bobber.
 local function Channeling()
-	local name = ns.String(UnitChannelInfo("player"))
+	local name, _, _, _, _, _, _, _, _, _, bar = UnitChannelInfo("player")
+	if ns.IsSecret(name) then
+		return ns.Known(bar) ~= nil and ns.Gear.HasPole()
+	end
 	return name ~= nil and name == FishingName()
 end
 
@@ -180,6 +189,44 @@ end
 
 -- ----------------------------------------------------------------- the key
 
+local CLICK = "CLICK " .. BUTTON .. ":" -- how the game names our button as a key's action
+
+-- What a key does in the game's Key Bindings, or with overrides on top ("" when nothing).
+local function Action(key, overrides)
+	if type(GetBindingAction) ~= "function" then
+		return ""
+	end
+	return ns.String(GetBindingAction(key, overrides)) or ""
+end
+
+-- Shift with the key, or nil when the key already has a modifier or the player uses that pair.
+local function ShiftKey(key)
+	if key:find("^%u+%-.") then
+		return nil
+	end
+	local shifted = "SHIFT-" .. key
+	return Action(shifted) == "" and shifted or nil
+end
+
+-- Notes whether another addon has the key. mine: what the key does when it is ours, or nil just
+-- before taking it over. Action bar addons take over action bar keys as a matter of course, so
+-- those never count.
+local function CheckClash(key, mine)
+	local normal = Action(key)
+	local now = Action(key, true)
+	local other = now ~= "" and now ~= normal and now ~= mine and now:sub(1, #CLICK) ~= CLICK
+	if other and not normal:find("ACTIONBUTTON", 1, true) and not normal:find("ACTIONBAR", 1, true) then
+		Fishing.clash = key
+	elseif not mine then
+		Fishing.clash = nil
+	end
+end
+
+-- The fishing key when another addon was last seen using it too, or nil.
+function Fishing.Clash()
+	return ns.db.enabled and Fishing.clash == ns.db.key and Fishing.clash or nil
+end
+
 -- Gives the key back (to jump, or whatever the player has on it).
 local function Release()
 	if current and not InCombatLockdown() then
@@ -202,13 +249,21 @@ local function Bind(action, key, lure, pole)
 		end
 	end
 	if action == current and key == currentKey then
+		CheckClash(key, action == "reel" and "INTERACTTARGET" or CLICK)
 		return true
 	end
 	ClearOverrideBindings(button)
+	if not current then
+		CheckClash(key)
+	end
 	if action == "reel" then
 		SetOverrideBinding(button, true, key, "INTERACTTARGET")
 	else
 		SetOverrideBindingClick(button, true, key, BUTTON, "LeftButton")
+	end
+	local normal, shifted = Action(key), ShiftKey(key)
+	if normal ~= "" and shifted then
+		SetOverrideBinding(button, true, shifted, normal)
 	end
 	current, currentKey = action, key
 	return true
@@ -239,6 +294,7 @@ function Fishing.Rebind()
 	end
 	ClearOverrideBindings(button)
 	current, currentKey, currentMacro = nil, nil, nil
+	Fishing.clash = nil
 	if not ns.db.enabled then
 		Fishing.StopSession()
 	end
@@ -315,6 +371,53 @@ local function EndSessionLater()
 	end)
 end
 
+-- True when no carried bag that holds anything has a free slot. Unknown counts as not full.
+function Fishing.BagsFull()
+	for _, bag in ipairs(Kit.CarriedBags()) do
+		if Kit.NumSlots(bag) > 0 then
+			local free, family = Kit.FreeSlots(bag)
+			if free == nil or (free > 0 and (family or 0) == 0) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local warned = false -- the full bags were already pointed out
+
+-- On a cast: says once, in the middle of the screen, that the bags are full. Again only after
+-- there was room in between.
+local function WarnFullBags()
+	local full = ns.db.bagsFull and Fishing.BagsFull()
+	if full and not warned then
+		UIErrorsFrame:AddMessage(L["Your bags are full. The next catch may not fit."], 1, 0.3, 0.2, 1)
+	end
+	warned = full
+end
+
+local bobber = false -- the bobber was out at the last look
+
+-- The bobber came back in, or the cast was broken off.
+local function BobberIn()
+	bobber = false
+	lastReel = GetTime()
+	EndSessionLater()
+end
+
+-- Looks whether the bobber went out or came in. Runs on the cast events and with every check, as
+-- the game can keep secret whose cast an event is about.
+local function WatchBobber()
+	local out = Channeling()
+	if out and not bobber and not ns.InCombat() then
+		bobber = true
+		StartSession()
+		WarnFullBags()
+	elseif bobber and not out then
+		BobberIn()
+	end
+end
+
 -- ----------------------------------------------------------------- setup
 
 -- At login: the button, the checks, and the events that change what the key does.
@@ -332,7 +435,10 @@ function Fishing.Setup()
 		elapsed = elapsed + dt
 		if elapsed >= POLL then
 			elapsed = 0
-			local ok, err = pcall(Fishing.Update)
+			local ok, err = pcall(function()
+				WatchBobber()
+				Fishing.Update()
+			end)
 			if not ok then
 				ns.Fault("key: " .. tostring(err))
 			end
@@ -348,15 +454,16 @@ function Fishing.Setup()
 		Fishing.Restore()
 	end)
 	ns.On("UNIT_SPELLCAST_CHANNEL_START", function(_, unit)
-		if unit == "player" and Channeling() then
-			StartSession()
+		if ns.IsSecret(unit) or unit == "player" then
+			WatchBobber()
 			Fishing.Update()
 		end
 	end)
 	ns.On("UNIT_SPELLCAST_CHANNEL_STOP", function(_, unit)
-		if unit == "player" then
-			lastReel = GetTime()
-			EndSessionLater()
+		if ns.IsSecret(unit) then
+			WatchBobber()
+		elseif unit == "player" then
+			BobberIn()
 		end
 	end)
 	ns.On("LOOT_READY", LearnCatch)

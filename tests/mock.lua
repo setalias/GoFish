@@ -6,6 +6,9 @@ local Mock = {}
 
 local frames = {}
 
+-- Stands for a value the game keeps secret.
+Mock.SECRET = "<secret>"
+
 local function NewFrame(kind, name)
 	local f = { kind = kind, name = name, scripts = {}, events = {}, shown = false, text = "" }
 	function f:RegisterEvent(event)
@@ -179,6 +182,9 @@ function Mock.DefaultState()
 		class = "SHAMAN",
 		channel = nil, -- the spell being channeled
 		keysDown = {},
+		keys = { SPACE = "JUMP" },
+		overrides = {},
+		freeSlots = 5,
 		equipped = { [16] = 6256, [17] = nil },
 		bags = { [2000] = 1, [2001] = 1, [6530] = 5 }, -- [itemID] = count
 		enchant = false, -- a lure on the main hand
@@ -198,9 +204,13 @@ local function Install(state)
 	Mock.chat = {}
 	Mock.bindings = {}
 	Mock.equips = {}
-	_G.issecretvalue = function()
-		return false
+	_G.issecretvalue = function(v)
+		return v == Mock.SECRET
 	end
+	Mock.errors = {}
+	_G.UIErrorsFrame = { AddMessage = function(_, text)
+		Mock.errors[#Mock.errors + 1] = text
+	end }
 	_G.DEFAULT_CHAT_FRAME = { AddMessage = function(_, text)
 		Mock.chat[#Mock.chat + 1] = text
 	end }
@@ -268,7 +278,21 @@ local function Install(state)
 	_G.IsFalling = function() return state.falling end
 	_G.GetUnitSpeed = function() return state.speed end
 	_G.UnitChannelInfo = function()
-		return state.channel
+		if state.channel then
+			return state.channel, nil, nil, nil, nil, false, nil, nil, false, 0, 1
+		end
+	end
+	-- state.keys: the game's Key Bindings; state.overrides: another addon's, on top of ours.
+	_G.GetBindingAction = function(key, overrides)
+		if overrides then
+			local kind, target = Mock.Bound(key)
+			local ours = kind == "click" and ("CLICK " .. target .. ":LeftButton") or target
+			local over = state.overrides[key] or ours
+			if over then
+				return over
+			end
+		end
+		return state.keys[key] or ""
 	end
 	_G.C_Spell = { GetSpellName = function(id)
 		return id == 7620 and "Fishing" or nil
@@ -319,6 +343,9 @@ local function Install(state)
 		GetContainerItemInfo = function(bag, slot)
 			local id = _G.C_Container.GetContainerItemID(bag, slot)
 			return id and { itemID = id, hasLoot = state.lootable[id] == true, isLocked = false } or nil
+		end,
+		GetContainerNumFreeSlots = function(bag)
+			return bag == 0 and state.freeSlots or 0, 0
 		end,
 		GetContainerNumSlots = function(bag)
 			return bag == 0 and 16 or 0

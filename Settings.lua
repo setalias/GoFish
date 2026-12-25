@@ -174,10 +174,32 @@ end
 
 -- ----------------------------------------------------------------- pages
 
+-- What to say when another addon has taken the fishing key too, or nil.
+local function ClashText()
+	local key = ns.Fishing.Clash()
+	return key and L["Another addon uses %s too. Pick another key here, or change it there."]:format(KeyText(key))
+end
+
+-- The line under the key row that warns of a clash. Takes no room while there is none.
+local function ClashLine(page)
+	local item = page:Text("", 12, Kit.COLORS.gold)
+	local Place = item.place
+	item.refresh = function()
+		item.fs:SetText(ClashText() or "")
+	end
+	item.place = function(y, width)
+		local text = ClashText()
+		item.fs:SetShown(text ~= nil)
+		return text and Place(y, width) or y
+	end
+	item.refresh()
+end
+
 -- The Fishing page: the key, the lure, and what changes while fishing.
 local function BuildFishing(page)
 	page:Section(L["The key"])
 	page:Row(L["Fishing key"], L["Stand still with a pole: cast. Bobber out: reel in. On the move it does what it always does, so Space still jumps."], KeyButton) -- luacheck: no max line length
+	ClashLine(page)
 	page:Section(L["Lure"])
 	page:Dropdown(L["Lure to put on"], L["When the pole has none, the key puts it on first. The next press casts."],
 		ns.Lures.Choices, function()
@@ -197,6 +219,7 @@ local function BuildFishing(page)
 		function()
 			ns.Fishing.RefreshCatch()
 		end)
+	page:Toggle("bagsFull", L["Warn when my bags are full"], L["A line on screen when you cast with no room left."])
 	page:Check(L["Show the minimap button"], nil, function()
 		return not ns.db.minimapHide
 	end, function(v)
@@ -310,6 +333,10 @@ local function FillTooltip(tooltip)
 	tooltip:AddLine("GoFish")
 	if not ns.db.enabled then
 		tooltip:AddLine(L["The fishing key is off."], 0.8, 0.4, 0.4)
+	end
+	local clash = ClashText()
+	if clash then
+		tooltip:AddLine(clash, 1, 0.82, 0, true)
 	end
 	tooltip:AddLine(L["Left-click: settings"], 0.7, 0.7, 0.7)
 	tooltip:AddLine(L["Right-click: fishing pole on or off"], 0.7, 0.7, 0.7)

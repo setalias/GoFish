@@ -155,6 +155,113 @@ test("power off gives the key back; a new key moves the binding", function()
 	eq(Mock.Bound("F"), "click", "new key")
 end)
 
+test("Shift + Space does what Space normally does, unless the player uses that pair", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	Start(state)
+	local kind, target = Mock.Bound("SHIFT-SPACE")
+	eq(kind, "command")
+	eq(target, "JUMP")
+	state.channel = "Fishing"
+	Mock.Tick()
+	eq(select(2, Mock.Bound("SPACE")), "INTERACTTARGET")
+	eq(select(2, Mock.Bound("SHIFT-SPACE")), "JUMP", "bobber out")
+	state.channel = nil
+	state.speed = 7
+	Mock.Tick()
+	eq(Mock.Bound("SHIFT-SPACE"), nil, "moving: given back")
+	state = Mock.DefaultState()
+	state.keys["SHIFT-SPACE"] = "TOGGLESHEATH"
+	Start(state)
+	eq(Mock.Bound("SPACE"), "click")
+	eq(Mock.Bound("SHIFT-SPACE"), nil, "the player's own")
+end)
+
+test("a key with a modifier gets no Shift pair", function()
+	local state = Mock.DefaultState()
+	state.savedDB = { version = 1, key = "ALT-F" }
+	state.keys["ALT-F"] = "JUMP"
+	Start(state)
+	eq(Mock.Bound("ALT-F"), "click")
+	eq(Mock.Bound("SHIFT-ALT-F"), nil)
+end)
+
+test("a secret cast (dungeons): Space reels, and the fishing settings change and come back", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	local ns = Start(state)
+	eq(Mock.Bound("SPACE"), "click", "nothing cast yet")
+	state.channel = Mock.SECRET
+	Mock.Fire("UNIT_SPELLCAST_CHANNEL_START", Mock.SECRET)
+	eq(select(2, Mock.Bound("SPACE")), "INTERACTTARGET")
+	eq(state.cvars.SoftTargetInteract, "3")
+	state.channel = nil
+	Mock.Fire("UNIT_SPELLCAST_CHANNEL_STOP", Mock.SECRET)
+	Mock.RunTimers()
+	eq(state.cvars.SoftTargetInteract, "2")
+	Mock.Tick()
+	eq(Mock.Bound("SPACE"), "click", "cast again")
+	eq(ns.lastError, nil)
+end)
+
+test("another addon on the same key is noticed, and forgotten when it lets go", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	local ns = Start(state)
+	Mock.Tick()
+	eq(ns.Fishing.Clash(), nil, "alone")
+	state.overrides.SPACE = "CLICK OtherFishButton:LeftButton"
+	Mock.Tick()
+	eq(ns.Fishing.Clash(), "SPACE", "it won the key")
+	ns.Settings.Window():Open("fishing")
+	state.overrides.SPACE = nil
+	state.speed = 7
+	Mock.Tick()
+	state.speed = 0
+	Mock.Tick()
+	eq(ns.Fishing.Clash(), nil, "gone")
+	eq(ns.lastError, nil)
+end)
+
+test("an action bar addon on an action bar key is no clash", function()
+	local state = Mock.DefaultState()
+	state.savedDB = { version = 1, key = "5" }
+	state.keys["5"] = "ACTIONBUTTON5"
+	state.overrides["5"] = "CLICK BarButton5:LeftButton"
+	local ns = Start(state)
+	Mock.Tick()
+	eq(ns.Fishing.Clash(), nil)
+end)
+
+test("full bags: said once on the cast, again only after there was room", function()
+	local state = Mock.DefaultState()
+	state.enchant = true
+	local ns = Start(state)
+	local function Cast()
+		state.channel = "Fishing"
+		Mock.Tick()
+		state.channel = nil
+		Mock.Tick()
+	end
+	Cast()
+	eq(#Mock.errors, 0, "room left")
+	state.freeSlots = 0
+	Cast()
+	Cast()
+	eq(#Mock.errors, 1, "once")
+	state.freeSlots = 1
+	Cast()
+	state.freeSlots = 0
+	Cast()
+	eq(#Mock.errors, 2, "again")
+	state.freeSlots = 1
+	Cast()
+	state.freeSlots = 0
+	ns.db.bagsFull = false
+	Cast()
+	eq(#Mock.errors, 2, "option off")
+end)
+
 -- ---------------------------------------------------------------- lures
 
 test("no lure on: the key puts the best lure on first", function()
