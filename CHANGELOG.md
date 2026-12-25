@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 ### Fixed
 - The fishing key also reels in where the game keeps your cast hidden from addons, as it can in dungeons. It could cast again there instead.
