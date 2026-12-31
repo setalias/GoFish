@@ -220,6 +220,7 @@ local function BuildFishing(page)
 			ns.Fishing.RefreshCatch()
 		end)
 	page:Toggle("bagsFull", L["Warn when my bags are full"], L["A line on screen when you cast with no room left."])
+	page:Section(L["Minimap"])
 	page:Check(L["Show the minimap button"], nil, function()
 		return not ns.db.minimapHide
 	end, function(v)
@@ -273,10 +274,13 @@ local PAGES = {
 			ns.SetEnabled(on)
 		end,
 	} },
-	{ key = "fishing", label = L["Fishing"], subtitle = L["One key to cast and reel in."], build = BuildFishing },
-	{ key = "weapons", label = L["Weapons"], subtitle = L["Your weapons back the moment something attacks."],
+	{ key = "fishing", icon = ns.MEDIA .. "page-bobber",
+		label = L["Fishing"], subtitle = L["One key to cast and reel in."], build = BuildFishing },
+	{ key = "weapons", icon = ns.MEDIA .. "page-swords",
+		label = L["Weapons"], subtitle = L["Your weapons back the moment something attacks."],
 		build = BuildWeapons },
-	{ key = "help", label = L["Commands"], subtitle = L["Every command."], build = BuildHelp, reset = false },
+	{ key = "help", icon = ns.MEDIA .. "page-commands",
+		label = L["Commands"], subtitle = L["Every command."], build = BuildHelp, reset = false },
 }
 
 -- ----------------------------------------------------------------- the window
@@ -288,6 +292,7 @@ function Settings.Window()
 	if not win then
 		win = Kit.NewSettings({
 			name = "GoFishSettings",
+			boxes = true,
 			db = function()
 				return ns.db
 			end,

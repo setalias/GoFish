@@ -31,6 +31,7 @@ ns.AddLocale("frFR", {
 	["Press a key..."] = "Appuyez sur une touche...",
 	["Put my weapons on"] = "Équiper mes armes",
 	["Right-click: fishing pole on or off"] = "Clic droit : canne à pêche en main ou rangée",
+	["Minimap"] = "Minicarte",
 	["Show the minimap button"] = "Afficher le bouton de la minicarte",
 	["Stand still with a pole: cast. Bobber out: reel in. On the move it does what it always does, so Space still jumps."] = "Immobile avec une canne : lancer. Flotteur à l'eau : ferrer. En mouvement elle fait comme d'habitude, donc Espace saute toujours.",
 	["The best lure I carry"] = "Le meilleur leurre que j'ai",

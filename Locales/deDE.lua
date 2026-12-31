@@ -31,6 +31,7 @@ ns.AddLocale("deDE", {
 	["Press a key..."] = "Drück eine Taste...",
 	["Put my weapons on"] = "Meine Waffen anlegen",
 	["Right-click: fishing pole on or off"] = "Rechtsklick: Angelrute an oder ab",
+	["Minimap"] = "Minikarte",
 	["Show the minimap button"] = "Minimap-Knopf zeigen",
 	["Stand still with a pole: cast. Bobber out: reel in. On the move it does what it always does, so Space still jumps."] = "Mit Angel stillstehen: auswerfen. Schwimmer draußen: einholen. In Bewegung macht sie das Übliche, Leertaste springt also weiter.",
 	["The best lure I carry"] = "Der beste Köder, den ich dabeihabe",

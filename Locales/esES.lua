@@ -31,6 +31,7 @@ ns.AddLocale("esES", {
 	["Press a key..."] = "Pulsa una tecla...",
 	["Put my weapons on"] = "Equipar mis armas",
 	["Right-click: fishing pole on or off"] = "Clic derecho: caña de pescar puesta o guardada",
+	["Minimap"] = "Minimapa",
 	["Show the minimap button"] = "Mostrar el botón del minimapa",
 	["Stand still with a pole: cast. Bobber out: reel in. On the move it does what it always does, so Space still jumps."] = "Quieto con una caña: lanzar. Corcho en el agua: recoger. En movimiento hace lo de siempre, así que Espacio sigue saltando.",
 	["The best lure I carry"] = "El mejor cebo que llevo",
